@@ -1,52 +1,108 @@
 # AI-Router-Local
 
-依頼の規模に応じて、作業を最適なモデルに振り分ける共通スキル（`orchestrator`）です。GitHub Copilot（CLI とアプリ）と、Microsoft Scout の両方で使えます。
+依頼の大きさに合わせて、作業を担当するモデルを切り替える、エージェント用のスキルです。
+GitHub Copilot（CLI とアプリ）と Microsoft Scout で使えます。
 
-*English: an agent skill that routes each request to the right model by size (Quick / Standard / Deep / Review / Critical), requires quoted evidence from the verifier model, and proposes routing changes from recorded usage — changes apply only after your approval.*
+*English: an agent skill that picks models by the size of the request, has a second model check the result with quoted evidence, and records usage so you can review the routing later. Changes to the routing are applied only after you approve them.*
 
-## 何をするか
+## 作った理由
 
-| 機能 | 内容 |
-|---|---|
-| プロファイル | Quick（親のみ）、Standard（実装→検証）、Deep（計画→設計→実装→検証）、Review（読み取りのみ）、Critical（Deep＋追加レビュー、承認制） |
-| 検証の型 | 検証役は観点を6つ程度に絞り、指摘は原文の引用が必須。親が重大度の高い指摘を実物で照合してから直す（`core/VERIFY_PROMPT.md`） |
-| 実績ループ | 実行の記録 → 反応の付与 → 週次レポート → 割り当ての変更提案 → 承認 → 反映（`core/scripts/`） |
-| 観測 | どのスキルが実際に読まれているかを、メタデータだけで記録する |
+モデルによって、得意なことも、速さも、料金も違います。
+短い要約に最上位のモデルを使うのは無駄が大きく、顧客に出す資料を最も軽いモデルだけで仕上げるのは不安です。
+かといって、依頼のたびに人間がモデルを選ぶのは面倒で、続きません。
 
-記録するのはメタデータだけです（モデル、所要時間、トークン、プロファイルなど。許可リスト方式）。依頼文、ファイルのパス、成果物の中身は記録しません。
+このスキルは、依頼の大きさを見て、どのモデルにどの作業を任せるかを決めます。
+決め方は、ファイル一つ（`routing.json`）にまとめてあります。
 
-## 使い方
+## どう動くか
 
-| 版 | 場所 | 導入 |
-|---|---|---|
-| GitHub Copilot 用（CLI とアプリ） | `.github/skills/orchestrator/` | このリポジトリを開く。または `~/.copilot/skills/orchestrator/` にコピーする |
-| Microsoft Scout 用 | `dist/scout/orchestrator-skill/` | 同梱の `install.sh`（手順は同梱の README.md） |
+依頼は、次の5つのプロファイルのどれかで進みます。
+名前を指定して呼べますし、指定しなければエージェントが選びます。
 
-Copilot では、依頼に「orchestrator スキルを使い、Standard で…」のように書くと使えます。モデルの割り当ては `routing.json` にあります。使えるモデルは契約や環境で変わるので、必要に応じて書き換えてください。
+- **Quick**：エージェント本人だけで答える。
+- **Standard**：本人が作り、別のモデルが検証する。
+- **Deep**：計画、設計、作成、検証の順に、それぞれ別のモデルに任せる。
+- **Review**：変更はせず、読んで検証するだけ。
+- **Critical**：Deep に加えて、最上位のモデルに追加で見てもらう。ユーザーの承認を得てから行う。
 
-## 構成
+たとえば、README の要約を Standard で頼むと、次のように進みます。
+本人（既定は Claude Sonnet 5.5）が3行に要約し、サブエージェントとして呼んだ別のモデル（Gemini Neon）が、要約が正しいかを確かめます。
+実際に Copilot CLI とアプリで試したときも、この分担で動きました。
+
+### 検証のしかた
+
+作った本人が自分の出力を点検しても、見落としは減りません。
+そこで検証は、別のモデルに頼みます。
+
+検証役には、指摘のたびに対象の原文を一字一句引用するよう求めます。
+引用できない指摘は、無効として扱います。
+作り話の指摘を、機械的に落とすためです。
+
+検証役が「確かだ」と自己評価していても、それだけでは信用しません。
+重大度の高い指摘は、本人が実物で確かめてから直します。
+依頼文の型は `core/VERIFY_PROMPT.md` にあります。
+
+### 実績の記録と、見直しの提案
+
+使うたびに、どのモデルが何秒かかったか、検証の指摘が有効だったかを、記録します。
+記録するのはメタデータだけで、依頼文、ファイルのパス、成果物の中身は書きません。
+
+記録がたまると、週に1回の集計で、割り当ての見直しを提案します。
+たとえば「この工程は、別のモデルのほうが速く、品質も変わらない」といった内容です。
+提案を受け入れるかどうかは、人間が決めます。
+承認しなければ、`routing.json` は書き換わりません。
+
+## 試してみる
+
+### GitHub Copilot で使う
+
+このリポジトリを Copilot CLI か Copilot アプリで開くと、`.github/skills/orchestrator/` にあるスキルが見つかります。
+自分のすべてのプロジェクトで使いたいときは、このフォルダを `~/.copilot/skills/orchestrator/` にコピーします。
+
+そのうえで、次のように頼みます。
 
 ```
-core/            共通の核（スクリプト、routing.json、検証の型、設計書）
-adapters/        版ごとの差分（SKILL.md、導入手順）
-tools/build.py   core と adapters から、上の2つの版を生成する
+orchestrator スキルを使い、Standard で README.md を3行で要約して。
+検証は別のモデルのサブエージェントに頼んで。
 ```
 
-`.github/skills/orchestrator/` と `dist/` は生成物なので、直接は編集しません。変更の手順は次のとおりです。
+### Microsoft Scout で使う
 
-1. `core/` か `adapters/` を直す
-2. `python3 tools/build.py` で生成物を作り直す
-3. `python3 tools/build.py --check` で最新か確かめる
+`dist/scout/orchestrator-skill/` に、Scout 用の一式があります。
+導入は、同梱の `install.sh` を実行して、README.md の手順に従います。
+Scout では、週次の集計を自動で動かせます。
 
-実行時のデータ（実績の記録、変更履歴）は、各自の環境の `data/` に置かれ、Git の対象外です。Python 3.9 以上が必要です（標準ライブラリのみ）。
+### モデルを変えたいとき
 
-## 状況と限界
+既定のモデルは、`routing.json` に書いてあります。
+契約や環境によって、使えないモデルがあるかもしれません。
+その場合は、使えるモデルの名前に書き換えてください。
 
-- **暫定の割り当て**：モデルの割り当ては、2026-12 の比較（各1回）に基づく暫定です。検証役どうしの優劣は、結論を出していません。
-- **確認の範囲**：GitHub Copilot CLI とアプリでの動作は、各1回の試験です（`TESTLOG.md`）。再現性は未確認です。
-- **内部形式への依存**：`collect.py` は、エージェントのセッション記録の形式に依存します。形式が変わると、警告と終了コード3で止まります。
-- **費用は目安**：トークン数から、入力単価で計算した値です。実際の課金ではありません。
-- **変更は承認制**：`routing.json` は、提案 → 承認 → `apply_change.py` の順でしか変わりません。
+## フォルダの構成
+
+```
+core/            Copilot 版と Scout 版が共有する部分（スクリプト、routing.json、検証の型、設計書）
+adapters/        版ごとに違う部分（SKILL.md、導入手順）
+tools/build.py   core と adapters から、2つの版を作る
+```
+
+`.github/skills/orchestrator/` と `dist/` は、`tools/build.py` が作るファイルです。
+直接は編集せず、`core/` か `adapters/` を直してから、次の手順で作り直します。
+
+```
+python3 tools/build.py          # 版を作り直す
+python3 tools/build.py --check  # 作り直し忘れがないか確かめる
+```
+
+Python 3.9 以上が必要です。標準ライブラリだけで動きます。
+実績の記録は、各自の環境の `data/` に置かれ、Git には入りません。
+
+## まだ分かっていないこと
+
+- モデルの割り当ては、2026年12月の比較に基づく暫定の値です。比較は各1回だけなので、どのモデルが検証役として優れているかは、まだ言えません。
+- Copilot CLI とアプリでの動作確認も、各1回です。再現するかどうかは、確かめていません（`TESTLOG.md`）。
+- 実績の集計は、エージェントが保存するセッション記録の形式に頼っています。形式が変わると、警告を出して止まります。
+- 費用は、トークン数に入力単価を掛けただけの目安です。実際の請求額とは一致しません。
 
 ## ライセンス
 
