@@ -1,10 +1,10 @@
 {
   "version": 1,
-  "updated_at": "2026-12-15",
+  "updated_at": "2026-12-17",
   "source_of_truth": true,
   "roles": {
     "parent_impl": "claude-sonnet-5.5",
-    "plan": "gemini-4-carbon",
+    "plan": "gemini-4-neon",
     "design": "claude-opus-5.5",
     "verify_format": "gemini-4-neon",
     "verify_meaning": "claude-opus-5.5",
@@ -31,7 +31,7 @@
       "deep_review:deep_review?"
     ],
     "critical": [
-      "deep",
+      "deep(plan は profile_overrides の critical)",
       "escalate:escalate(承認後)"
     ]
   },
@@ -105,6 +105,13 @@
     }
   },
   "profile_notes": {
-    "deep_review": "深掘りレビュー（任意）。ユーザーが明示したとき、または親が重要な成果物（顧客に出す、金額や契約、公式情報の食い違いが論点）と判断したとき、Carbon に深掘りを依頼する。時間がかかる（検証役ベンチで 235〜650 秒）ので、時間をかけてよい場面に限る。"
+    "deep_review": "深掘りレビュー（任意）。ユーザーが明示したとき、または親が重要な成果物（顧客に出す、金額や契約、公式情報の食い違いが論点）と判断したとき、Carbon に深掘りを依頼する。時間がかかる（検証役ベンチで 235〜650 秒）ので、時間をかけてよい場面に限る。",
+    "critical": "Critical：最も重要な依頼（顧客に出す、金額や契約、公式情報の食い違いが論点）に使う。計画は gemini-4-carbon（時間がかかる）。開始時に1回だけ、追加レビュー（Astra、既定は入れる）と深掘りレビュー（Carbon、既定は入れない）を入れるか質問する。ユーザーが最初の依頼に「深掘りあり」「深掘りなし」「追加レビューなし」と書いていれば質問しない。",
+    "plan_choice": "2026-12-17 の Opal の Deep の比較（各1回）：計画役が Carbon なら全体約25分（計画788秒）、Astra なら約9分（99秒）、Neon なら約12.6分（266秒）。事実の誤りはいずれも見つからず、デッキの見た目と調査の量は Carbon、Neon、Astra の順。Deep の既定は Neon、Critical は Carbon にした。"
+  },
+  "profile_overrides": {
+    "critical": {
+      "plan": "gemini-4-carbon"
+    }
   }
 }

@@ -54,6 +54,11 @@ routing.json（現行の SKILL.md と一致させる）：
 "min_samples":{"per_arm":5,"distinct_days":2},"rules":{"max_proposals_per_week":1,"auto_apply":false},"known_models":[routing と prices にあるもの＋観測済みのもの]}
 `?` は条件付き（意味の判断が要るとき）。changelog.jsonl: {"change_id":"C-YYYYMMDD-NN","proposal_id":"P-…","ts":"ISO","op":"apply|rollback","path":"roles.verify_format","before":"…","after":"…","approved_by":"user","approval_evidence":"session:<id> turn:<n>","backup":"data/backups/routing.<ts>.json"}
 
+## 6b. profile_overrides（2026-12-17 追加）
+routing.json の `profile_overrides.<profile>.<stage>` は、そのプロファイルだけ、roles の既定と違うモデルを使う指定。現在は critical の plan を gemini-4-carbon にしている（roles.plan は deep などの既定で gemini-4-neon）。
+- propose.py は、profile_overrides で上書きされた工程の実績を、roles の比較から除く（critical の Carbon を、deep の Neon と比べて、誤った変更案を出さないため）。
+- 決めた根拠：Opal の Deep（各1回）で、計画役が Carbon、Astra、Neon の全体の所要は約25分、約9分、約12.6分。事実の誤りはいずれもなかった。
+
 ## 7. report.py
 --days 7（既定）、--out data/reports/YYYY-Www.md（省略時は標準出力も可）。Markdown。節：期間と件数／モデル別（件数、所要時間の中央値と P90、トークンの中央値、費用の目安の合計）／プロファイル別／工程別／反応（点数と未付与の件数）／検証の有効・無効（有効率）／バッチのAIU差分（親の作業を含むこと、単位は仮定であることを注記）／データの限界と警告（未タグの比率、未完了、形式の警告、n<5 の区分）。n<5 の区分は「参考（n<5）」。データが空なら「データなし」だけ書き、終了コード0。profile=automation は比較から外す。
 

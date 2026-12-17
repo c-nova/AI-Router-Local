@@ -73,8 +73,12 @@ def main():
     roles = routing["roles"]
     cands = []
 
+    # critical は plan を別のモデル（routing.json の profile_overrides）で動かすので、roles の比較には混ぜない
+    overridden = set((routing.get("profile_overrides") or {}).keys())
     stage_models = {}
     for r in eff:
+        if r["eff_profile"] in overridden and r["eff_stage"] in (routing["profile_overrides"][r["eff_profile"]] or {}):
+            continue
         if r["eff_stage"] in C.STAGE_ROLE and r.get("model"):
             stage_models.setdefault(r["eff_stage"], {}).setdefault(r["model"], []).append(r)
 
