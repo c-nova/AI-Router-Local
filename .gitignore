@@ -1,0 +1,8 @@
+.github/skills/orchestrator/data/*
+!.github/skills/orchestrator/data/.gitkeep
+.DS_Store
+*.stage
+__pycache__/
+*.pyc
+_t*/
+_verify/
