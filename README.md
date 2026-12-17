@@ -25,9 +25,49 @@ GitHub Copilot（CLI とアプリ）と Microsoft Scout で使えます。
 - **Review**：変更はせず、読んで検証するだけ。
 - **Critical**：Deep に加えて、最上位のモデルに追加で見てもらう。ユーザーの承認を得てから行う。
 
+各プロファイルで、どの工程をどのモデルが担当するかを、図にすると次のとおりです。
+点線の工程は、必要なときだけ入ります。
+
+```mermaid
+flowchart LR
+  subgraph C["Critical"]
+    c1["Deep の全工程"] --> c2["追加レビュー<br/>Astra<br/>承認を得てから"]
+  end
+  subgraph R["Review"]
+    r1["検証だけ<br/>変更はしない"]
+  end
+  subgraph D["Deep"]
+    d1["計画<br/>Carbon"] --> d2["設計<br/>Opus 5.5"] --> d3["作る<br/>Sonnet 5.5"] --> d4["検証<br/>Neon と Astra を交互"]
+    d4 -.->|必要なとき| d5["意味の確認<br/>Opus 5.5"]
+    d5 -.->|重要なとき| d6["深掘り<br/>Carbon"]
+  end
+  subgraph S["Standard"]
+    s1["作る<br/>Sonnet 5.5"] --> s2["検証<br/>Neon と Astra を交互"]
+  end
+  subgraph Q["Quick"]
+    q1["本人だけで答える"]
+  end
+```
+
 たとえば、README の要約を Standard で頼むと、次のように進みます。
 本人（既定は Claude Sonnet 5.5）が3行に要約し、サブエージェントとして呼んだ別のモデル（Gemini Neon）が、要約が正しいかを確かめます。
 実際に Copilot CLI とアプリで試したときも、この分担で動きました。
+
+```mermaid
+sequenceDiagram
+  actor U as あなた
+  participant P as 本人（Sonnet 5.5）
+  participant V as 検証役（Neon）
+  participant L as 記録
+  U->>P: Standard で README を3行で要約して
+  P->>P: routing.json を読み、担当を決める
+  P->>P: 要約を作る
+  P->>V: 要約と元のファイルを渡し、検証を頼む
+  V-->>P: 指摘（原文の引用つき）、または指摘なし
+  P->>P: 引用を、実物と照らし合わせる
+  P-->>U: 結果と、有効だった指摘の数
+  P->>L: 使ったモデルと所要時間を記録する
+```
 
 ### 検証のしかた
 
@@ -42,6 +82,17 @@ GitHub Copilot（CLI とアプリ）と Microsoft Scout で使えます。
 重大度の高い指摘は、本人が実物で確かめてから直します。
 依頼文の型は `core/VERIFY_PROMPT.md` にあります。
 
+```mermaid
+flowchart LR
+  A["検証役の指摘"] --> B{"原文を引用<br/>しているか"}
+  B -->|いいえ| X["無効<br/>直さない"]
+  B -->|はい| C{"本人が実物で<br/>同じ箇所を<br/>見つけたか"}
+  C -->|いいえ| X
+  C -->|はい| Y["有効<br/>直す"]
+  X --> Z["件数を記録"]
+  Y --> Z
+```
+
 ### 実績の記録と、見直しの提案
 
 使うたびに、どのモデルが何秒かかったか、検証の指摘が有効だったかを、記録します。
@@ -51,6 +102,20 @@ GitHub Copilot（CLI とアプリ）と Microsoft Scout で使えます。
 たとえば「この工程は、別のモデルのほうが速く、品質も変わらない」といった内容です。
 提案を受け入れるかどうかは、人間が決めます。
 承認しなければ、`routing.json` は書き換わりません。
+
+```mermaid
+flowchart LR
+  A["依頼を実行"] --> B["実績を記録<br/>collect.py"]
+  A --> H["人の反応を記録<br/>log_reaction.py"]
+  B --> C["週次レポート<br/>report.py"]
+  B --> D["見直しの提案<br/>propose.py"]
+  H --> D
+  D --> E{"人が承認するか"}
+  E -->|はい| F["バックアップを取って反映<br/>apply_change.py"]
+  E -->|いいえ| G["変更しない"]
+  F --> R["routing.json"]
+  R -.->|次の依頼から使われる| A
+```
 
 ## 試してみる
 
