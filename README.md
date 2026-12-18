@@ -121,13 +121,25 @@ flowchart LR
 
 ### GitHub Copilot で使う
 
-このリポジトリを Copilot CLI か Copilot アプリで開くと、`.github/skills/orchestrator/` にあるスキルが見つかります。
-自分のすべてのプロジェクトで使いたいときは、このフォルダを `~/.copilot/skills/orchestrator/` にコピーします。
+Copilot 版のスキル名は `orca` です（Scout 版の名前は orchestrator のままです）。
+
+**GitHub から入れる（GitHub CLI の `gh skill`）**
+
+```
+gh skill install c-nova/AI-Router-Local orca --agent github-copilot --scope user
+```
+
+`--scope user` で、自分のすべてのプロジェクトで使えます。更新は `gh skill update` です。
+
+**リポジトリを開いて使う**
+
+このリポジトリを Copilot CLI か Copilot アプリで開くと、`.github/skills/orca/` にあるスキルが見つかります。
+手で入れるときは、`skills/orca/` を `~/.copilot/skills/orca/` にコピーします。
 
 そのうえで、次のように頼みます。
 
 ```
-orchestrator スキルを使い、Standard で README.md を3行で要約して。
+orca スキルを使い、Standard で README.md を3行で要約して。
 検証は別のモデルのサブエージェントに頼んで。
 ```
 
@@ -151,7 +163,7 @@ adapters/        版ごとに違う部分（SKILL.md、導入手順）
 tools/build.py   core と adapters から、2つの版を作る
 ```
 
-`.github/skills/orchestrator/` と `dist/` は、`tools/build.py` が作るファイルです。
+`.github/skills/orca/`、`skills/orca/`、`dist/` は、`tools/build.py` が作るファイルです。
 直接は編集せず、`core/` か `adapters/` を直してから、次の手順で作り直します。
 
 ```

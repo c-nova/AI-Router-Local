@@ -1,5 +1,7 @@
-.github/skills/orchestrator/data/*
-!.github/skills/orchestrator/data/.gitkeep
+.github/skills/orca/data/*
+!.github/skills/orca/data/.gitkeep
+skills/orca/data/*
+!skills/orca/data/.gitkeep
 .DS_Store
 *.stage
 __pycache__/

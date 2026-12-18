@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "updated_at": "2026-12-17",
+  "source_of_truth": true,
+  "roles": {
+    "parent_impl": "claude-sonnet-5.5",
+    "plan": "gemini-4-neon",
+    "design": "claude-opus-5.5",
+    "verify_format": "gemini-4-neon",
+    "verify_meaning": "claude-opus-5.5",
+    "escalate": "gpt-6.3-astra",
+    "deep_review": "gemini-4-carbon"
+  },
+  "profiles": {
+    "quick": [],
+    "standard": [
+      "implement:parent_impl",
+      "verify:verify_format(交互)"
+    ],
+    "deep": [
+      "plan:plan",
+      "design:design",
+      "implement:parent_impl",
+      "verify:verify_format(交互)",
+      "verify2:verify_meaning?",
+      "deep_review:deep_review?"
+    ],
+    "review": [
+      "verify:verify_format(交互)",
+      "verify2:verify_meaning?",
+      "deep_review:deep_review?"
+    ],
+    "critical": [
+      "deep(plan は profile_overrides の critical)",
+      "escalate:escalate(承認後)"
+    ]
+  },
+  "prices": {
+    "as_of": "2026-12-14",
+    "unit": "USD per 1M tokens (input, output)",
+    "table": {
+      "claude-haiku-5.5": [
+        0.1,
+        0.5
+      ],
+      "claude-sonnet-5.5": [
+        2,
+        10
+      ],
+      "gemini-4-carbon": [
+        4,
+        20
+      ],
+      "claude-opus-5.5": [
+        4,
+        20
+      ],
+      "gemini-4-neon": [
+        3,
+        15
+      ],
+      "gpt-6.3-astra": [
+        8,
+        40
+      ]
+    }
+  },
+  "min_samples": {
+    "per_arm": 5,
+    "distinct_days": 2
+  },
+  "rules": {
+    "max_proposals_per_week": 1,
+    "auto_apply": false
+  },
+  "known_models": [
+    "claude-haiku-5.5",
+    "claude-sonnet-5.5",
+    "gemini-4-carbon",
+    "claude-opus-5.5",
+    "gemini-4-neon",
+    "gpt-6.3-astra",
+    "claude-haiku-4.5",
+    "claude-opus-4.8",
+    "claude-opus-5",
+    "claude-sonnet-4.6",
+    "claude-sonnet-5",
+    "gpt-5.3-codex",
+    "gpt-5.5",
+    "gpt-5.6-sol",
+    "gpt-6-luna",
+    "gpt-6.1-sol",
+    "gpt-6.1-terra"
+  ],
+  "alternate": {
+    "verify_format": {
+      "models": [
+        "gemini-4-neon",
+        "gpt-6.3-astra"
+      ],
+      "rule": "依頼（ORCH-TAG の run）ごとに順番に入れ替える。次に使うモデルは、runs.jsonl の直近の verify 工程（stage=verify、profile が standard/deep/review）を使ったモデルの、リスト上で次のもの。記録が無ければリストの先頭。",
+      "purpose": "2026-12-15 の難しい検査の比較（各1回）で、Astra が Neon より速く（17秒と65秒）、細かい判断でも同等以上だったため。実案件のデータを溜めて比べる。",
+      "review_after": "各モデルで5件以上、2日以上（min_samples と同じ）。週次レポートの提案で、既定を決める。",
+      "excluded": "書き込み・外部送信の前の検証、承認ゲートの判断は対象外（交互にせず、Astra に固定せず、既定の Neon）。"
+    }
+  },
+  "profile_notes": {
+    "deep_review": "深掘りレビュー（任意）。ユーザーが明示したとき、または親が重要な成果物（顧客に出す、金額や契約、公式情報の食い違いが論点）と判断したとき、Carbon に深掘りを依頼する。時間がかかる（検証役ベンチで 235〜650 秒）ので、時間をかけてよい場面に限る。",
+    "critical": "Critical：最も重要な依頼（顧客に出す、金額や契約、公式情報の食い違いが論点）に使う。計画は gemini-4-carbon（時間がかかる）。開始時に1回だけ、追加レビュー（Astra、既定は入れる）と深掘りレビュー（Carbon、既定は入れない）を入れるか質問する。ユーザーが最初の依頼に「深掘りあり」「深掘りなし」「追加レビューなし」と書いていれば質問しない。",
+    "plan_choice": "2026-12-17 の Opal の Deep の比較（各1回）：計画役が Carbon なら全体約25分（計画788秒）、Astra なら約9分（99秒）、Neon なら約12.6分（266秒）。事実の誤りはいずれも見つからず、デッキの見た目と調査の量は Carbon、Neon、Astra の順。Deep の既定は Neon、Critical は Carbon にした。"
+  },
+  "profile_overrides": {
+    "critical": {
+      "plan": "gemini-4-carbon"
+    }
+  }
+}

@@ -1,5 +1,5 @@
-> **Copilot 版の注意**：この設計書は Scout 版を基にしています。Copilot 版との違い。
-> - 置き場所：スキルのフォルダ（`.github/skills/orchestrator/` か `~/.copilot/skills/orchestrator/`）。文中の `~/.scout/m-skills/orchestrator/` は、これに読み替える。
+> **Copilot 版の注意**：この設計書は Scout 版（名前は orchestrator）を基にしています。Copilot 版（名前は orca）との違い。
+> - 置き場所：スキルのフォルダ（`.github/skills/orca/` か `~/.copilot/skills/orca/`）。文中の `~/.scout/m-skills/orchestrator/` は、これに読み替える。
 > - セッション記録：`~/.copilot/session-state/*/events.jsonl`（`--sessions-dir` で変更可）。
 > - スキルの一覧：Scout のメタデータが無いので、スキルのフォルダ（`~/.copilot/skills`、`~/.agents/skills`、このスキルの兄弟）を探す。
 > - 週次の自動実行と Teams 通知は無い。WEEKLY.md の手順で手動実行する。`m_get_skill`、`m_update_skill`、`m_list_models` は使わない（`skill` ツールを使い、SKILL.md は手で直す）。

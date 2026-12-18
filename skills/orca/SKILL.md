@@ -1,12 +1,12 @@
 ---
-name: "orchestrator"
-description: "自然文の制作・設計・複雑な分析・検証の依頼を、規模に応じて最適モデルへ振り分けて進める共通オーケストレーション。業務スキルの冒頭から参照される。プロファイル指定（Quick/Standard/Deep/Review/Critical）や「orchestratorで」で明示発動できる。雑談・短い質問・単純な事実確認には使わない。WHEN：「Deep で」「Standard で」「Quick で」「検証して」「設計して」「調べて作って」「プロファイル」「モデルを使い分けて」。"
+name: "orca"
+description: "自然文の制作・設計・複雑な分析・検証の依頼を、規模に応じて最適モデルへ振り分けて進める共通オーケストレーション。業務スキルの冒頭から参照される。プロファイル指定（Quick/Standard/Deep/Review/Critical）や「orcaで」で明示発動できる。雑談・短い質問・単純な事実確認には使わない。WHEN：「Deep で」「Standard で」「Quick で」「検証して」「設計して」「調べて作って」「プロファイル」「モデルを使い分けて」。"
 ---
 
-# Orchestrator（共通ルーティング）
+# Orca（共通ルーティング）
 
 ## 適用範囲
-- 対象: 自然文での制作、設計、複雑な分析、検証の依頼。プロファイル名（Quick/Standard/Deep/Review/Critical）または「orchestrator」の明示指定でも発動。
+- 対象: 自然文での制作、設計、複雑な分析、検証の依頼。プロファイル名（Quick/Standard/Deep/Review/Critical）または「orca」の明示指定でも発動。
 - 対象外: 雑談、短い質問、単純な事実確認。これらは通常どおり親が直接答える。
 
 ## 再帰防止
@@ -60,7 +60,7 @@ description: "自然文の制作・設計・複雑な分析・検証の依頼を
 - 反応を付与する。承認ゲートの結果、次のユーザー発話の種類、検証の有効／無効（親が実物で照合した結果）を、次のように記録する。
   `python3 scripts/log_reaction.py --run-tag <ID> --gate approved|revised|held|na --next accepted|minor_fix|redo|rejected --verify-valid N --verify-invalid M`
   次の発話の種類は、ユーザーの言葉から親が分類する（そのまま進んだ＝accepted、小さな直し＝minor_fix、やり直し＝redo、却下＝rejected）。迷うときは付けない。
-- 週次の集計は、自動では動かない。週に1回、「orchestrator の週次集計をして」と依頼する（WEEKLY.md の手順）。提案は自動で適用しない。提案を承認されたら `apply_change.py --id <提案ID> --approved --evidence "…"` で反映し、表示される指示に従って、このスキルの既定値（SKILL.md の役割とプロファイル）を routing.json に合わせて直す。戻すときは `apply_change.py --rollback <変更ID> --approved`（変更IDは反映時に表示され、data/changelog.jsonl にも残る）。戻しは routing.json 全体を反映前の内容に戻すので、反映後に手で直した分は消える。先にユーザーに確認する。
+- 週次の集計は、自動では動かない。週に1回、「orca の週次集計をして」と依頼する（WEEKLY.md の手順）。提案は自動で適用しない。提案を承認されたら `apply_change.py --id <提案ID> --approved --evidence "…"` で反映し、表示される指示に従って、このスキルの既定値（SKILL.md の役割とプロファイル）を routing.json に合わせて直す。戻すときは `apply_change.py --rollback <変更ID> --approved`（変更IDは反映時に表示され、data/changelog.jsonl にも残る）。戻しは routing.json 全体を反映前の内容に戻すので、反映後に手で直した分は消える。先にユーザーに確認する。
 - 時間と費用は、記録のあるものだけを言う。費用はトークンからの目安で、実際の課金ではない。
 
 ## 報告

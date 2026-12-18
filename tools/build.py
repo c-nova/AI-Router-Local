@@ -5,8 +5,9 @@
   python3 tools/build.py --check  生成物が最新かだけを調べる（差があれば終了コード1）
 
 生成物：
-  .github/skills/orchestrator/            GitHub Copilot 用（リポジトリのスキル。コミットする）
-  dist/scout/orchestrator-skill/          Scout 用の配布物（install.sh で導入する）
+  .github/skills/orca/                    GitHub Copilot 用（リポジトリのスキル。コミットする）
+  skills/orca/                            同じ内容（gh skill install の規約 skills/*/SKILL.md 用）
+  dist/scout/orchestrator-skill/          Scout 用の配布物（install.sh で導入する。Scout 版の名前は orchestrator のまま）
 """
 import argparse
 import os
@@ -14,8 +15,10 @@ import shutil
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-COPILOT_NOTE = """> **Copilot 版の注意**：この設計書は Scout 版を基にしています。Copilot 版との違い。
-> - 置き場所：スキルのフォルダ（`.github/skills/orchestrator/` か `~/.copilot/skills/orchestrator/`）。文中の `~/.scout/m-skills/orchestrator/` は、これに読み替える。
+COPILOT_NAME = "orca"
+COPILOT_DIRS = [".github/skills/orca/", "skills/orca/"]
+COPILOT_NOTE = """> **Copilot 版の注意**：この設計書は Scout 版（名前は orchestrator）を基にしています。Copilot 版（名前は orca）との違い。
+> - 置き場所：スキルのフォルダ（`.github/skills/orca/` か `~/.copilot/skills/orca/`）。文中の `~/.scout/m-skills/orchestrator/` は、これに読み替える。
 > - セッション記録：`~/.copilot/session-state/*/events.jsonl`（`--sessions-dir` で変更可）。
 > - スキルの一覧：Scout のメタデータが無いので、スキルのフォルダ（`~/.copilot/skills`、`~/.agents/skills`、このスキルの兄弟）を探す。
 > - 週次の自動実行と Teams 通知は無い。WEEKLY.md の手順で手動実行する。`m_get_skill`、`m_update_skill`、`m_list_models` は使わない（`skill` ツールを使い、SKILL.md は手で直す）。
@@ -42,12 +45,13 @@ def core_files():
 
 def build_copilot():
     out = core_files()
+    out["VERIFY_PROMPT.md"] = out["VERIFY_PROMPT.md"].replace("orchestratorは読み込まない".encode("utf-8"), "orcaは読み込まない".encode("utf-8"))
     out["DESIGN_ROUTER.md"] = COPILOT_NOTE.encode("utf-8") + out["DESIGN_ROUTER.md"]
     out["SKILL.md"] = read("adapters/copilot/SKILL.md")
     out["WEEKLY.md"] = read("adapters/copilot/WEEKLY.md")
     out["data/.gitkeep"] = b""
     out["data/.gitignore"] = DATA_GITIGNORE.encode()
-    return {".github/skills/orchestrator/" + k: v for k, v in out.items()}
+    return {d + k: v for d in COPILOT_DIRS for k, v in out.items()}
 
 
 def build_scout():
@@ -83,7 +87,7 @@ def main():
     want = {}
     want.update(build_copilot())
     want.update(build_scout())
-    prefixes = [".github/skills/orchestrator", "dist/scout/orchestrator-skill"]
+    prefixes = [d.rstrip("/") for d in COPILOT_DIRS] + ["dist/scout/orchestrator-skill"]
     diffs = []
     have = {}
     for pf in prefixes:

@@ -79,7 +79,7 @@ def build_skill_rows(d, folder_sid, scopes, collected_at):
     read = set(e["skill"] for e in d["skill_reads"] if e["kind"] == "read")
     rows = []
     for e in d["skill_reads"]:
-        if e["kind"] == "suspect_path" and (e["skill"] in read or e["skill"] == "orchestrator"):
+        if e["kind"] == "suspect_path" and (e["skill"] in read or e["skill"] in ("orchestrator", "orca")):
             continue
         rows.append({
             "v": 1, "read_key": C.sha1("%s|%s|%s|%s" % (sid, e["tid"], e["skill"], e["kind"]), 16),

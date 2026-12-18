@@ -11,4 +11,4 @@
 
 注意：実績が少ない（n が5件未満）うちは、結論を出さず「参考」と伝える。
 
-依頼の例（Copilot で）：「orchestrator スキルの WEEKLY.md に従って、週次の集計をして」
+依頼の例（Copilot で）：「orca スキルの WEEKLY.md に従って、週次の集計をして」

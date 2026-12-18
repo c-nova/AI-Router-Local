@@ -60,3 +60,8 @@
 - 検証役は、各回で交互に替わった（Carbon の回は Astra、Astra の回は Neon、Neon の回は Astra）。検証の有効は、Carbon の回で18/22、Astra の回で21/22、Neon の回で15/16（いずれも親の自己申告）。
 - 見た目（目視）：Neon の回のデッキは、図の作りと余白の使い方が、Astra の回より整っていて、Carbon の回に近い。事実の誤りは、どの回も見つかっていない。
 - 限界：各1回。デッキの作成は、いずれも親の Sonnet 5.5。計画役の違いは、調査メモの量を通じて、デッキの内容に影響した可能性があるが、因果は分けられていない。
+
+## Copilot 版のスキル名を orca に変更（2026-12-18）
+- Copilot 版のスキル名を orchestrator から orca に変更した（Scout 版は orchestrator のまま）。生成物は `.github/skills/orca/` と、`gh skill install` の規約に合わせた `skills/orca/`。
+- `gh skill install --from-local . orca --dir <dir>` で、`skills/orca` が見つかり、名前が orca の SKILL.md が入ることを確認した。
+- Copilot CLI で「orca スキルを使い、Standard で README.md を3行で要約」を1回実行した。親 GPT-6.1 Sol が要約し、検証役は記録が無いため交互リストの先頭の Neon が検証し、有効な指摘2件を修正した（無効0件）。実績の記録（collect）は、非対話の実行でセッション記録の読み取りが拒否され、未実行だった。
